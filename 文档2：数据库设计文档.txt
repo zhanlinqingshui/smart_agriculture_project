@@ -1,0 +1,88 @@
+ 智慧农业系统-环境数据采集传输存储数据库设计文档
+ 1. 文档概述
+1.1 目的：明确智慧农业系统环境数据存储的数据库结构、表设计、字段约束，确保数据存储规范、高效，适配项目数据存储功能需求，符合课程项目“关系数据库、SQL操作”的重点要求。
+1.2 设计依据：基于《功能需求分析文档》，结合关系数据库设计规范，适配环境数据采集、传输及存储的核心场景，支持SQL基础操作（增删查改）。
+
+2. 数据库总体设计
+2.1 数据库选型：MySQL（关系型数据库，适配课程重点“关系数据库、SQL操作命令”）；
+2.2 数据库名称：smart_agriculture_db；
+2.3 设计原则：
+- 符合第三范式，避免数据冗余；
+- 字段设计贴合数据采集需求，明确字段类型、约束；
+- 支持SQL基本操作，便于后续功能开发及测试；
+- 适配项目无框架开发需求，原生JDBC/PyMySQL连接数据库。
+ 3. 数据表详细设计（核心表）
+### 3.1 环境数据表（environment_data）（核心表）
+| 字段名 | 字段类型 | 主键/外键 | 非空 | 默认值 | 字段说明 |
+|--------|----------|-----------|------|--------|----------|
+| id | INT | 主键（PK） | 是 | 自增 | 数据唯一标识，自增主键（1,2,3...） |
+| device_id | VARCHAR(20) | - | 是 | - | 采集设备编号（模拟设备，如DEVICE_001） |
+| data_type | VARCHAR(10) | - | 是 | - | 数据类型（temp：温度、hum：湿度、light：光照度、soil：土壤墒情） |
+| data_value | DECIMAL(5,2) | - | 是 | - | 数据数值（如25.30℃、60.50%RH） |
+| collect_time | DATETIME | - | 是 | CURRENT_TIMESTAMP | 数据采集时间（默认当前时间） |
+| data_status | TINYINT | - | 是 | 1 | 数据状态（1：有效数据、0：异常数据） |
+
+3.2 数据流转日志表（data_flow_log）（辅助表）
+| 字段名 | 字段类型 | 主键/外键 | 非空 | 默认值 | 字段说明 |
+|--------|----------|-----------|------|--------|----------|
+| log_id | INT | 主键（PK） | 是 | 自增 | 日志唯一标识 |
+| data_id | INT | 外键（FK，关联environment_data.id） | 是 | - | 关联的环境数据ID |
+| flow_step | VARCHAR(20) | - | 是 | - | 数据流转步骤（collect：采集、transport：传输、store：存储） |
+| flow_time | DATETIME | - | 是 | CURRENT_TIMESTAMP | 流转时间 |
+| flow_status | VARCHAR(10) | - | 是 | - | 流转状态（success：成功、fail：失败） |
+
+ 4. 数据库连接设计
+4.1 连接方式：原生代码连接（Python使用PyMySQL，Java使用JDBC，C++使用MySQL Connector），不使用框架封装的连接池；
+4.2 连接参数（示例，可自定义）：
+- 数据库地址：localhost；
+- 端口号：3306；
+- 用户名：root；
+- 密码：123456；
+- 数据库名称：smart_agriculture_db。
+
+ 5. SQL基础操作命令（贴合课程重点）
+### 5.1 建库语句
+CREATE DATABASE IF NOT EXISTS smart_agriculture_db CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+
+5.2 建表语句（核心表）
+-- 环境数据表
+CREATE TABLE IF NOT EXISTS environment_data (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    device_id VARCHAR(20) NOT NULL,
+    data_type VARCHAR(10) NOT NULL,
+    data_value DECIMAL(5,2) NOT NULL,
+    collect_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    data_status TINYINT NOT NULL DEFAULT 1
+);
+
+-- 数据流转日志表
+CREATE TABLE IF NOT EXISTS data_flow_log (
+    log_id INT PRIMARY KEY AUTO_INCREMENT,
+    data_id INT NOT NULL,
+    flow_step VARCHAR(20) NOT NULL,
+    flow_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    flow_status VARCHAR(10) NOT NULL,
+    FOREIGN KEY (data_id) REFERENCES environment_data(id)
+);
+
+ 5.3 常用操作语句（适配课程SQL重点）
+-- 插入数据（存储采集的有效数据）
+INSERT INTO environment_data (device_id, data_type, data_value, data_status) VALUES ('DEVICE_001', 'temp', 25.30, 1);
+
+-- 查询数据（按采集时间查询）
+SELECT * FROM environment_data WHERE collect_time BETWEEN '2025-11-01 00:00:00' AND '2025-11-01 23:59:59';
+
+-- 查询指定类型数据（如温度数据）
+SELECT * FROM environment_data WHERE data_type = 'temp';
+
+-- 更新数据状态（标记异常数据）
+UPDATE environment_data SET data_status = 0 WHERE data_value > 50 OR data_value < 0;
+
+-- 删除无效数据
+DELETE FROM environment_data WHERE data_status = 0;
+
+ 6. 设计约束
+- 所有数据表均设置主键，核心字段设置非空约束；
+- 外键关联确保数据一致性（data_flow_log关联environment_data）；
+- 字段类型适配数据特点，避免数据溢出、冗余；
+- 支持SQL基础操作，贴合课程“关系数据库、SQL操作命令”的重点考核内容。

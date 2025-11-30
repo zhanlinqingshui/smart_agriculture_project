@@ -1,0 +1,30 @@
+[
+  {
+    "device_id": "DEVICE_001",
+    "data_type": "temp",
+    "data_value": 26.28,
+    "collect_time": "2025-11-30 15:36:13",
+    "data_status": 1
+  },
+  {
+    "device_id": "DEVICE_001",
+    "data_type": "hum",
+    "data_value": 66.68,
+    "collect_time": "2025-11-30 15:36:13",
+    "data_status": 1
+  },
+  {
+    "device_id": "DEVICE_001",
+    "data_type": "light",
+    "data_value": 5638.0,
+    "collect_time": "2025-11-30 15:36:13",
+    "data_status": 1
+  },
+  {
+    "device_id": "DEVICE_001",
+    "data_type": "soil",
+    "data_value": 36.81,
+    "collect_time": "2025-11-30 15:36:13",
+    "data_status": 1
+  }
+]
